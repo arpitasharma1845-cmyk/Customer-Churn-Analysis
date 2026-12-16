@@ -4,7 +4,8 @@ import matplotlib.pyplot as plt
 
 # Customer Churn Analytics — Exploratory Data Analysis
 
-df = pd.read_csv("c:\\PythonProjects\\Data Analytics projects\\Excel\\Customer-Churn_Cleaned.csv")
+from pathlib import Path
+df = pd.read_csv(Path(__file__).resolve().parents[1] / "Excel/Customer-Churn_Cleaned.csv")
 
 print(df.shape)
 print(df.head())

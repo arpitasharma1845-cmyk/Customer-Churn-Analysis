@@ -1,278 +1,65 @@
-# Customer Churn Analysis — SQL, Excel, Python & Power BI
+# Telecom churn | Who should a retention team review first?
 
-## 📌 Project Overview
+**Arpita Sharma** · SQL, Python, Excel and Power BI
 
-This project analyzes customer churn to identify why customers leave, which customer segments have higher churn, and where the business faces the greatest revenue risk.
+A retention team can review only one in five accounts. Would a statistical ranking identify more departures than a simple contract rule? In a historical test of 1,409 accounts, logistic regression surfaced **186 departures versus 139** for the rule. Both lists contained 282 accounts.
 
-The project combines **SQL, Excel, Python, and Power BI** to perform data cleaning, exploratory analysis, KPI development, customer segmentation, and interactive business intelligence.
+[Download the interactive dashboard](reports/dashboard.html) and open the saved file in a browser. It works offline. The contract filter controls the historical snapshot. The capacity selector compares rankings across all contracts. The pilot calculator uses separate, editable assumptions.
 
-The final Power BI dashboard provides an interactive view of customer churn, churn rate, customer segments, and revenue at risk.
+![Dashboard showing churn by tenure, targeting precision and pilot economics](reports/preview.png)
 
-**Note:** This project focuses on descriptive and diagnostic analytics. No machine learning or churn prediction model was used.
+## Business recommendation
 
-## 🎯 Business Objectives
+Start with an onboarding experiment for new month-to-month customers. Accounts on these contracts with 0–12 months of tenure accounted for **1,024 of 1,869 exits** (54.8%). Within this segment, 1,024 of 1,994 customers left (51.4%). These two percentages answer different questions.
 
-* Measure overall customer churn and churn rate.
-* Identify customer segments with higher churn.
-* Analyze churn across contract types, tenure, internet services, and payment methods.
-* Understand the relationship between customer characteristics and churn.
-* Identify revenue exposure associated with churned customers.
-* Build an interactive dashboard for business decision-making.
-* Provide actionable insights to support customer retention.
+The 970 remaining accounts in that segment are a historical count. Their current eligibility and contact permissions would need verification. The data cannot tell us why people left or who would respond to an offer.
 
-## 🛠️ Tools & Technologies
+## Ranking performance
 
-* **SQL / MySQL** — Data cleaning, transformation, querying, and analysis
-* **Microsoft Excel** — Data inspection, cleaning, formulas, PivotTables, and analysis
-* **Python** — Exploratory Data Analysis and data preparation
-* **Pandas & NumPy** — Data manipulation and numerical analysis
-* **Matplotlib & Seaborn** — Data visualization
-* **Power BI** — Interactive dashboard and business intelligence
-* **DAX** — KPI calculations and analytical measures
+The [capacity analysis](reports/capacity.csv) compares two rankings at six review budgets. The simple rule reviews month-to-month accounts first and then prioritizes shorter tenure. Ties follow the seeded test shuffle.
 
-## 📊 Project Workflow
+| Measure | Logistic regression | Contract and tenure |
+|---|---:|---:|
+| ROC AUC across all test accounts | 0.840 | 0.750 |
+| Departures in top 282 | 186 | 139 |
+| Precision at 20% capacity | 66.0% | 49.3% |
+| Share of 374 departures captured | 49.7% | 37.2% |
+| Precision relative to random review | 2.48× | 1.86× |
 
-Raw Customer Data
-↓
-Excel Data Inspection & Cleaning
-↓
-SQL Data Cleaning & Analysis
-↓
-Python Exploratory Data Analysis
-↓
-Business Metrics & KPI Development
-↓
-Power BI Data Modeling
-↓
-DAX Measures
-↓
-Interactive Churn Dashboard
-↓
-Business Insights
+The primary split uses seed 42. Across [20 stratified splits](reports/sensitivity.csv), model AUC ranged from 0.831 to 0.863, with a median of 0.851. At the same capacity, the model found 20–52 more departures than the rule on each split. These samples overlap, so the range describes split sensitivity and is not a confidence interval.
 
-## 🔍 Excel Analysis
+## What the data supports
 
-Excel was used for initial data inspection and preparation.
+- **Source.** The [cleaned CSV](Excel/Customer-Churn_Cleaned.csv) contains 7,043 unique customer records and 1,869 positive labels (26.54%). It has no observation dates or explicit forecast window. The source currency is unspecified.
+- **Revenue.** Monthly charges associated with departed customers total 139,130.85. This is descriptive exposure. Recovery depends on intervention effectiveness, cost and duration. Annualizing these charges would assume 12 months of continued service.
+- **SQL.** [Segment query](SQL/retention_segments.sql) groups by contract and tenure, preserves zero-exit cells and computes each group's share of exits with a window function. [Results](reports/segments.csv) reconcile to the source totals.
+- **Model.** Sort by customer ID, split within each label into 5,634 train and 1,409 test rows, then fit preprocessing on training rows. A NumPy logistic regression uses one-hot contract, billing and service fields, standardized tenure, log tenure and monthly charges. Newton updates minimize summed log loss with unit L2 regularization and an unpenalized intercept.
+- **Leakage.** The feature list excludes IDs, demographics, the outcome, both outcome-derived revenue columns, cumulative charges and precomputed bands. The 11 zero-tenure rows remain in the snapshot. A production team would need timestamps to verify that tenure and services were measured before the prediction window.
+- **Probability quality.** Holdout Brier score was 0.137 versus 0.195 for a constant training prevalence. Lower is better. Check calibration on a later cohort before using probabilities for financial forecasts.
 
-Key activities included:
+## Pilot design and economics
 
-* Data quality checks
-* Identifying missing values
-* Duplicate detection
-* Data type validation
-* Creating calculated fields
-* Using formulas for analysis
-* PivotTable-based exploratory analysis
-* Identifying important churn patterns
+1. Build dated monthly snapshots. Score only eligible active customers with information available at the cutoff. Freeze the model and evaluate it against departures during the following 90 days on a later cohort.
+2. Within eligible high-risk accounts, randomly assign customers 1:1 to an onboarding call or usual service. Keep assignment fixed. Estimate sample size from the observed control rate and minimum commercially useful effect before launch.
+3. Compare 90-day retention by original assignment, including unanswered calls. Report the percentage-point difference and a 95% confidence interval. Track complaints, opt-outs, discounts and service costs. Investigate differences in performance across customer groups before scaling.
+4. For 1,000 contacted customers, assume a cost of 4 per contact and 120 in incremental contribution margin per extra retained account over 90 days. Break-even is 4 ÷ 120 = 3.33 percentage points. A hypothetical 5-point gain yields 50 × 120 − 1,000 × 4 = 2,000. These are illustrative assumptions. No campaign was run.
+5. Scale only if the lower confidence bound exceeds break-even and guardrails are met. Monitor monthly feature drift, missing values, precision at capacity and realized net contribution as labels mature.
 
-### Excel Skills Used
+## Reproduce locally
 
-* XLOOKUP
-* IF / IFERROR
-* COUNTIF / COUNTIFS
-* SUMIF / SUMIFS
-* PivotTables
-* Conditional Formatting
-* Data Cleaning
-* Basic Statistical Analysis
+Use Python 3.12 in a virtual environment from the repository root. SQLite runs in memory through Python's standard library.
 
-## 🗄️ SQL Analysis
+```sh
+python -m pip install -r requirements.txt
+python retention.py
+python sensitivity.py
+python -m unittest -v
+```
 
-SQL was used to perform structured analysis and answer business questions.
+The first script rebuilds the dashboard, SQL table, capacity comparison and [metrics JSON](reports/metrics.json). The second repeats evaluation for seeds 42 through 61. The tests verify source integrity, feature exclusions, split separation, tied ranks and reference results. The screenshot is a static preview.
 
-### Key SQL Analysis
+## Original analytical work
 
-* Total customers
-* Churned customers
-* Churn rate
-* Churn by contract
-* Churn by internet service
-* Churn by payment method
-* Churn by tenure
-* Customer segmentation
-* Revenue at risk
-* Average monthly charges
-* Customer-level churn analysis
+[Excel workbook](Excel/Telco-Customer-Churn_Analysis.xlsx) · [Power BI report](PoweBI/churn%20customer%20dashboard.pbix) · [Exploratory notebook](Python/01_customer_churn_eda.ipynb) · [SQL library](SQL/)
 
-### SQL Concepts Used
-
-* SELECT
-* WHERE
-* GROUP BY
-* HAVING
-* ORDER BY
-* CASE WHEN
-* JOIN
-* Aggregate Functions
-* Subqueries
-* CTEs
-* Window Functions
-
-## 🐍 Python Analysis
-
-Python was used for exploratory data analysis and to identify patterns within the customer dataset.
-
-### Libraries Used
-
-* Pandas
-* NumPy
-* Matplotlib
-* Seaborn
-
-### Analysis Performed
-
-* Dataset exploration
-* Missing-value analysis
-* Duplicate detection
-* Data type validation
-* Churn distribution analysis
-* Customer segmentation
-* Tenure analysis
-* Contract analysis
-* Internet service analysis
-* Payment method analysis
-* Monthly charges analysis
-* Revenue-risk analysis
-* Churn visualization
-
-## 📊 Power BI Dashboard
-
-The final Power BI dashboard was designed as an **Interactive Customer Churn Intelligence Dashboard**.
-
-### Key KPIs
-
-* Total Customers
-* Churned Customers
-* Churn Rate
-* Monthly Revenue
-* Revenue at Risk
-* Average Customer Tenure
-
-### Dashboard Analysis
-
-The dashboard analyzes churn across:
-
-* Contract Type
-* Tenure
-* Internet Service
-* Payment Method
-* Customer Demographics
-* Customer Segments
-
-### Interactive Features
-
-* Interactive slicers
-* Dynamic KPI cards
-* Dynamic metric selection
-* Dynamic analysis dimensions
-* DAX measures
-* Interactive charts
-* Drill-down analysis
-* Conditional formatting
-* Dynamic filtering
-
-### Dynamic Metric Selector
-
-The Metric Selector allows users to switch between:
-
-* Churn Rate
-* Churned Customers
-* Revenue at Risk
-* Average Monthly Charges
-* Average Customer Tenure
-
-### Dynamic Dimension Selector
-
-The Dimension Selector allows users to analyze metrics by:
-
-* Contract
-* Tenure
-* Internet Service
-* Payment Method
-* Gender
-* Senior Citizen
-* Partner
-* Dependents
-
-This allows multiple analyses through a single interactive visual instead of creating repetitive charts.
-
-## 📈 Key Business Insights
-
-The analysis focuses on identifying:
-
-* Customer segments with higher churn exposure.
-* Early-tenure customers that require greater retention attention.
-* Contract types associated with higher churn.
-* Internet service categories with different churn patterns.
-* Revenue exposure associated with churned customers.
-* Customer segments that may require targeted retention strategies.
-
-## 💡 Business Recommendations
-
-* Focus retention efforts on high-churn customer segments.
-* Improve customer engagement during the early customer lifecycle.
-* Review month-to-month customer retention strategies.
-* Investigate service-related customer dissatisfaction.
-* Monitor customers generating significant revenue exposure.
-* Use customer segmentation for targeted retention campaigns.
-* Track churn KPIs regularly through an interactive dashboard.
-
-## 📁 Project Structure
-
-Customer-Churn-Analysis/
-│
-├── Excel/
-│   └── Customer_Churn_Analysis.xlsx
-│
-├── SQL/
-│   └── churn_analysis.sql
-│
-├── Python/
-│   └── churn_analysis.ipynb
-│
-├── PowerBI/
-│   └── Customer_Churn_Dashboard.pbix
-│
-├── Dashboard/
-│   └── dashboard_screenshot.png
-│
-└── README.md
-
-## 🚀 Project Highlights
-
-This project demonstrates practical experience in:
-
-* Data Cleaning
-* Exploratory Data Analysis
-* SQL Analytics
-* Excel Analytics
-* Python/Pandas
-* Data Visualization
-* Power BI
-* DAX
-* KPI Development
-* Customer Segmentation
-* Revenue Risk Analysis
-* Interactive Dashboard Design
-* Business Intelligence
-
-## 🎓 What I Learned
-
-Through this project, I strengthened my ability to:
-
-* Transform raw data into analysis-ready data.
-* Use SQL to answer business questions.
-* Perform EDA using Python.
-* Build meaningful KPIs.
-* Create DAX measures in Power BI.
-* Design interactive dashboards.
-* Translate analytical findings into business recommendations.
-* Present data in a way that supports decision-making.
-
-## 📌 Project Summary
-
-**Customer Churn Analysis** is an end-to-end analytics project combining **Excel, SQL, Python, and Power BI** to understand customer churn and revenue exposure.
-
-The project demonstrates how raw customer data can be transformed into **actionable business insights through data cleaning, analysis, visualization, and interactive business intelligence.**
-
-**No machine learning or predictive modeling was used in this project.**
+The original workbook, notebook and Power BI report cover descriptive analysis. The new Python workflow generates the ranking and offline dashboard separately. The optional exploratory notebook also requires Matplotlib and Jupyter.

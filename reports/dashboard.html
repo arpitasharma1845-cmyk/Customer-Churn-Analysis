@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retention review — Arpita Sharma</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f5;color:#132f42;font:15px/1.5 "Segoe UI",Arial,sans-serif}
+main,header>div{max-width:1190px;margin:auto;padding:24px 32px}
+header{background:#0c293e;color:white}header>div,.flex{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+h1,h2,p{margin:0}h1{font-size:32px;letter-spacing:-1px}h2{font-size:19px;letter-spacing:-.5px}
+small,label,.muted{color:#506779;font-size:13px}header small{color:#8fe5cf;letter-spacing:2px;font-weight:600}
+select,input{font:inherit;border:1px solid #cbd7dc;padding:8px 12px;background:white;color:#123449;border-radius:7px}
+label{display:grid;gap:5px}header label{color:white}
+section,.stats>div{background:white;border:1px solid #dce5e8;padding:22px;border-radius:13px}
+.stats,.pair,.inputs{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin:18px 0}
+strong{display:block;font-size:31px;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.pair{grid-template-columns:1.1fr 1fr}.pair>*{min-width:0}
+.note{background:#d9f2eb;padding:14px 18px;border-radius:9px;color:#075f55}
+.bar{height:13px;background:#eef2f3;border-radius:4px;overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;background:#078574;border-radius:4px}
+.bar.alt i{background:#6886ad}.bar.base i{background:#becbd5}
+.chart{margin:20px 0}.chart .flex{font-size:14px;gap:4px}
+.inputs{grid-template-columns:repeat(3,1fr)}input{width:100%;min-width:0}
+footer{padding:18px 0;color:#546977} .warning{background:#ffe9db;color:#833f17}
+@media(max-width:850px){.stats{grid-template-columns:1fr 1fr}.pair{grid-template-columns:1fr}main,header>div{padding:16px}.stats>div,section{padding:15px}strong{font-size:23px}.inputs{grid-template-columns:1fr}.stats{gap:8px}}
+</style></head><body>
+<header><div><div><small>TELECOM &nbsp; / &nbsp; ARPITA SHARMA</small><h1>Customer retention review</h1></div>
+<label>Portfolio snapshot by contract<select id="contract"><option>All contracts</option><option>Month-to-month</option><option>One year</option><option>Two year</option></select></label></div></header>
+<main>
+<div id="stats" class="stats" aria-live="polite"></div>
+<section><div class="flex"><h2>Where are customers leaving?</h2><small>Churn within each tenure band · exits / accounts</small></div>
+<div id="bands" class="chart"></div><div id="insight" class="note"></div></section>
+<div class="pair"><section><div class="flex"><h2>Which accounts to review?</h2>
+<label>Review capacity<select id="capacity"></select></label></div>
+<p class="muted" id="test"></p><div id="compare" class="chart"></div>
+<div id="lift" class="note" aria-live="polite"></div></section>
+<section><h2>Would a pilot pay for itself?</h2>
+<p class="muted">Illustrative scenario for 1,000 contacts. All amounts use the same currency. Assumptions are independent of the filters.</p>
+<div class="inputs"><label>Cost per contact<input id="cost" type="number" value="4" min="0" max="100000" step="any"></label>
+<label>Margin per save<input id="margin" type="number" value="120" min="0.01" max="100000" step="any"></label>
+<label>Added retention (%)<input id="effect" value="5" type="number" min="0" max="100" step="any"></label></div>
+<div id="net" aria-live="polite"></div>
+<p class="muted">Measure the difference in retention between randomized outreach and control groups. Use contribution margin over a fixed horizon and include all offer costs.</p></section></div>
+<footer class="muted">Historical snapshot only. Charges are monthly amounts associated with past exits. The ranking uses a random holdout and cannot establish future performance or the effect of outreach.</footer>
+</main>
+<script>
+const data={
+  "segments": [
+    {
+      "contract": "Month-to-month",
+      "band": "0-12 Months",
+      "accounts": 1994,
+      "exits": 1024,
+      "active": 970,
+      "churn_pct": 51.35,
+      "share_of_exits_pct": 54.79,
+      "exit_charges": 68301.45,
+      "active_charges": 47785.05
+    },
+    {
+      "contract": "Month-to-month",
+      "band": "13-24 Months",
+      "accounts": 737,
+      "exits": 278,
+      "active": 459,
+      "churn_pct": 37.72,
+      "share_of_exits_pct": 14.87,
+      "exit_charges": 21980.3,
+      "active_charges": 29100.85
+    },
+    {
+      "contract": "Month-to-month",
+      "band": "25-48 Months",
+      "accounts": 802,
+      "exits": 264,
+      "active": 538,
+      "churn_pct": 32.92,
+      "share_of_exits_pct": 14.13,
+      "exit_charges": 22557.0,
+      "active_charges": 38347.05
+    },
+    {
+      "contract": "Month-to-month",
+      "band": "49-72 Months",
+      "accounts": 342,
+      "exits": 89,
+      "active": 253,
+      "churn_pct": 26.02,
+      "share_of_exits_pct": 4.76,
+      "exit_charges": 8008.35,
+      "active_charges": 21214.1
+    },
+    {
+      "contract": "One year",
+      "band": "49-72 Months",
+      "accounts": 634,
+      "exits": 82,
+      "active": 552,
+      "churn_pct": 12.93,
+      "share_of_exits_pct": 4.39,
+      "exit_charges": 7842.95,
+      "active_charges": 42600.35
+    },
+    {
+      "contract": "One year",
+      "band": "25-48 Months",
+      "accounts": 518,
+      "exits": 55,
+      "active": 463,
+      "churn_pct": 10.62,
+      "share_of_exits_pct": 2.94,
+      "exit_charges": 4521.35,
+      "active_charges": 27571.95
+    },
+    {
+      "contract": "Two year",
+      "band": "49-72 Months",
+      "accounts": 1263,
+      "exits": 42,
+      "active": 1221,
+      "churn_pct": 3.33,
+      "share_of_exits_pct": 2.25,
+      "exit_charges": 3781.15,
+      "active_charges": 82116.8
+    },
+    {
+      "contract": "One year",
+      "band": "13-24 Months",
+      "accounts": 197,
+      "exits": 16,
+      "active": 181,
+      "churn_pct": 8.12,
+      "share_of_exits_pct": 0.86,
+      "exit_charges": 1101.35,
+      "active_charges": 7739.75
+    },
+    {
+      "contract": "One year",
+      "band": "0-12 Months",
+      "accounts": 124,
+      "exits": 13,
+      "active": 111,
+      "churn_pct": 10.48,
+      "share_of_exits_pct": 0.7,
+      "exit_charges": 652.8,
+      "active_charges": 3786.1
+    },
+    {
+      "contract": "Two year",
+      "band": "25-48 Months",
+      "accounts": 274,
+      "exits": 6,
+      "active": 268,
+      "churn_pct": 2.19,
+      "share_of_exits_pct": 0.32,
+      "exit_charges": 384.15,
+      "active_charges": 11711.8
+    },
+    {
+      "contract": "Two year",
+      "band": "0-12 Months",
+      "accounts": 68,
+      "exits": 0,
+      "active": 68,
+      "churn_pct": 0.0,
+      "share_of_exits_pct": 0.0,
+      "exit_charges": 0.0,
+      "active_charges": 2104.35
+    },
+    {
+      "contract": "Two year",
+      "band": "13-24 Months",
+      "accounts": 90,
+      "exits": 0,
+      "active": 90,
+      "churn_pct": 0.0,
+      "share_of_exits_pct": 0.0,
+      "exit_charges": 0.0,
+      "active_charges": 2907.6
+    }
+  ],
+  "metrics": {
+    "train": 5634,
+    "test": 1409,
+    "exits": 374,
+    "auc": 0.8400888682218606,
+    "rule_auc": 0.7500542509493916,
+    "brier": 0.1372848753224588,
+    "baseline_brier": 0.1949799619120813
+  },
+  "results": [
+    {
+      "capacity": 5,
+      "method": "Logistic regression",
+      "reviewed": 70,
+      "exits": 59,
+      "precision": 0.8428571428571429,
+      "recall": 0.15775401069518716,
+      "lift": 3.1753628724216956
+    },
+    {
+      "capacity": 5,
+      "method": "Contract + tenure",
+      "reviewed": 70,
+      "exits": 45,
+      "precision": 0.6428571428571429,
+      "recall": 0.12032085561497326,
+      "lift": 2.421886936592819
+    },
+    {
+      "capacity": 10,
+      "method": "Logistic regression",
+      "reviewed": 141,
+      "exits": 104,
+      "precision": 0.7375886524822695,
+      "recall": 0.27807486631016043,
+      "lift": 2.7787765009291916
+    },
+    {
+      "capacity": 10,
+      "method": "Contract + tenure",
+      "reviewed": 141,
+      "exits": 73,
+      "precision": 0.5177304964539007,
+      "recall": 0.19518716577540107,
+      "lift": 1.9504873516137593
+    },
+    {
+      "capacity": 20,
+      "method": "Logistic regression",
+      "reviewed": 282,
+      "exits": 186,
+      "precision": 0.6595744680851063,
+      "recall": 0.49732620320855614,
+      "lift": 2.484867447946296
+    },
+    {
+      "capacity": 20,
+      "method": "Contract + tenure",
+      "reviewed": 282,
+      "exits": 139,
+      "precision": 0.4929078014184397,
+      "recall": 0.3716577540106952,
+      "lift": 1.8569708347555656
+    },
+    {
+      "capacity": 30,
+      "method": "Logistic regression",
+      "reviewed": 423,
+      "exits": 246,
+      "precision": 0.5815602836879432,
+      "recall": 0.6577540106951871,
+      "lift": 2.190958394963401
+    },
+    {
+      "capacity": 30,
+      "method": "Contract + tenure",
+      "reviewed": 423,
+      "exits": 206,
+      "precision": 0.48699763593380613,
+      "recall": 0.5508021390374331,
+      "lift": 1.8347049974083764
+    },
+    {
+      "capacity": 40,
+      "method": "Logistic regression",
+      "reviewed": 564,
+      "exits": 297,
+      "precision": 0.526595744680851,
+      "recall": 0.7941176470588235,
+      "lift": 1.9838861076345429
+    },
+    {
+      "capacity": 40,
+      "method": "Contract + tenure",
+      "reviewed": 564,
+      "exits": 253,
+      "precision": 0.44858156028368795,
+      "recall": 0.6764705882352942,
+      "lift": 1.689977054651648
+    },
+    {
+      "capacity": 50,
+      "method": "Logistic regression",
+      "reviewed": 704,
+      "exits": 328,
+      "precision": 0.4659090909090909,
+      "recall": 0.8770053475935828,
+      "lift": 1.7552564414195428
+    },
+    {
+      "capacity": 50,
+      "method": "Contract + tenure",
+      "reviewed": 704,
+      "exits": 297,
+      "precision": 0.421875,
+      "recall": 0.7941176470588235,
+      "lift": 1.5893633021390374
+    }
+  ]
+};
+const el=id=>document.getElementById(id), fmt=n=>n.toLocaleString('en-US',{maximumFractionDigits:2}), pct=x=>(100*x).toFixed(1)+'%';
+function bar(label,value,ratio,style=''){
+ return `<div class="flex"><span>${label}</span><b>${value}</b></div><div class="bar ${style}"><i style="width:${100*ratio}%"></i></div>`
+}
+function snapshot(){
+ const rows=data.segments.filter(r=>!el('contract').selectedIndex||r.contract===el('contract').value);
+ const sum=(arr,key)=>arr.reduce((s,r)=>s+r[key],0);
+ const n=sum(rows,'accounts'),k=sum(rows,'exits');
+ el('stats').innerHTML=[['Accounts',fmt(n)],['Customer exits',fmt(k)],['Churn rate',pct(k/n)],['Monthly charges of exits',fmt(sum(rows,'exit_charges'))]].map(([a,b])=>`<div><small>${a}</small><strong>${b}</strong></div>`).join('');
+ const bands=[...new Set(rows.map(r=>r.band))].sort((a,b)=>parseInt(a)-parseInt(b));
+ el('bands').innerHTML=bands.map(b=>{
+ const group=rows.filter(r=>r.band===b),x=sum(group,'exits'),y=sum(group,'accounts');
+ return bar(b,fmt(x)+' / '+fmt(y)+'　'+pct(x/y),x/y)
+ }).join('');
+ const top=rows[0];
+ el('insight').textContent=top.contract+' · '+top.band.toLowerCase()+' accounts contributed '+pct(top.exits/k)+' of selected exits. '+fmt(top.active)+' accounts in that segment remained active in this snapshot.';
+}
+const m=data.metrics;
+el('capacity').innerHTML=data.results.filter((r,i)=>i%2===0).map(r=>'<option value="'+r.capacity+'">'+r.capacity+'%</option>').join('');
+el('capacity').value=20;
+function compare(){
+ const [a,b]=data.results.filter(r=>r.capacity===+el('capacity').value);
+ el('test').textContent='All contracts · '+fmt(m.test)+' test accounts · '+m.exits+' exits. Bars show the share of reviewed accounts that left.';
+ el('compare').innerHTML=bar('Logistic regression',pct(a.precision),a.precision)+bar('Contract + tenure',pct(b.precision),b.precision,'alt')+bar('Random expectation',pct(m.exits/m.test),m.exits/m.test,'base');
+ el('lift').textContent='Reviewing '+a.reviewed+' accounts captured '+a.exits+' exits versus '+b.exits+' with the rule. The model captured '+pct(a.recall)+' of all exits at '+a.lift.toFixed(2)+'× random precision.';
+}
+function scenario(){
+ const fields=['cost','margin','effect'].map(el);
+ if(fields.some(f=>!f.value||!f.validity.valid)){el('net').textContent='Enter valid costs, a positive margin and a retention gain between 0 and 100%.';return}
+ const [c,v,e]=fields.map(f=>f.valueAsNumber),total=1000*(v*e/100-c);
+ el('net').innerHTML='<div class="note '+(total<0?'warning':'')+'">Modeled net contribution<strong>'+fmt(total)+'</strong>Break-even retention gain · '+(100*c/v).toFixed(2)+' percentage points</div><br>';
+}
+el('contract').onchange=snapshot;el('capacity').onchange=compare;
+document.querySelectorAll('input').forEach(f=>f.oninput=scenario);
+snapshot();compare();scenario();
+</script></body></html>
